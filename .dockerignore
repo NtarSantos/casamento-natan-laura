@@ -2,4 +2,8 @@
 .claude
 .gitignore
 .dockerignore
+.env
+.env.*
 Dockerfile
+data
+node_modules

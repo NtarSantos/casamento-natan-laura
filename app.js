@@ -25,13 +25,14 @@ document.querySelectorAll('.gallery-photo').forEach(button => button.addEventLis
   dialog.querySelector('p').textContent = button.querySelector('span').textContent; dialog.showModal();
 }));
 const DEFAULT_GIFTS = [
-  { tag: 'Cozinha · Café', titulo: 'Cantinho do café da manhã', frase: 'Bule, coador e canecas para o nosso primeiro "bom dia" já casados — com cheirinho de café passado na hora.', valor: 'R$ 120', imagem: 'assets/presentes/cantinho-cafe.jpg', alt: 'Bule passando café em uma caneca sobre tábua de madeira' },
-  { tag: 'Cozinha · Almoço', titulo: 'Jogo de panelas do dia a dia', frase: 'Para testar receitas novas, dividir o fogão e transformar almoços simples em festa em volta da mesa.', valor: 'R$ 240', imagem: 'assets/presentes/jogo-panelas.jpg', alt: 'Frigideira preparando refeição caseira com colher de madeira' },
-  { tag: 'Mesa posta', titulo: 'Aparelho de jantar & bowls', frase: 'Pratos e tigelas para receber família e amigos — prometemos guardar um lugar bem especial pra você!', valor: 'R$ 180', imagem: 'assets/presentes/aparelho-jantar.jpg', alt: 'Prato de cerâmica claro com bowls de madeira e colheres' },
-  { tag: 'Cozinha · Praticidade', titulo: 'Eletros da nossa cozinha', frase: 'Batedeira, torradeira e ajudantes para bolos de domingo, pãezinhos quentes e receitinhas em dupla.', valor: 'R$ 260', imagem: 'assets/presentes/eletro-cozinha.jpg', alt: 'Batedeira e torradeira sobre bancada clara de cozinha' },
-  { tag: 'Quarto · Enxoval', titulo: 'Jogo de cama aconchegante', frase: 'Lençóis macios e fronhas fresquinhas para deixar o quarto com cara de abraço e domingo sem despertador.', valor: 'R$ 210', imagem: 'assets/presentes/jogo-cama.jpg', alt: 'Cama arrumada com lençóis brancos e almofada aconchegante' },
-  { tag: 'Banho · Conforto', titulo: 'Jogo de toalhas fofinhas', frase: 'Toalhas branquinhas e macias para começar e terminar todos os nossos dias com aquele cuidado de casa nova.', valor: 'R$ 130', imagem: 'assets/presentes/jogo-toalhas.jpg', alt: 'Toalhas de banho brancas dobradas em cesto de palha' }
+  { id: 'cantinho-cafe', tag: 'Cozinha · Café', titulo: 'Cantinho do café da manhã', frase: 'Bule, coador e canecas para o nosso primeiro "bom dia" já casados — com cheirinho de café passado na hora.', valor: 'R$ 120', numericValue: 120, imagem: 'assets/presentes/cantinho-cafe.jpg', alt: 'Bule passando café em uma caneca sobre tábua de madeira' },
+  { id: 'jogo-panelas', tag: 'Cozinha · Almoço', titulo: 'Jogo de panelas do dia a dia', frase: 'Para testar receitas novas, dividir o fogão e transformar almoços simples em festa em volta da mesa.', valor: 'R$ 240', numericValue: 240, imagem: 'assets/presentes/jogo-panelas.jpg', alt: 'Frigideira preparando refeição caseira com colher de madeira' },
+  { id: 'aparelho-jantar', tag: 'Mesa posta', titulo: 'Aparelho de jantar & bowls', frase: 'Pratos e tigelas para receber família e amigos — prometemos guardar um lugar bem especial pra você!', valor: 'R$ 180', numericValue: 180, imagem: 'assets/presentes/aparelho-jantar.jpg', alt: 'Prato de cerâmica claro com bowls de madeira e colheres' },
+  { id: 'eletro-cozinha', tag: 'Cozinha · Praticidade', titulo: 'Eletros da nossa cozinha', frase: 'Batedeira, torradeira e ajudantes para bolos de domingo, pãezinhos quentes e receitinhas em dupla.', valor: 'R$ 260', numericValue: 260, imagem: 'assets/presentes/eletro-cozinha.jpg', alt: 'Batedeira e torradeira sobre bancada clara de cozinha' },
+  { id: 'jogo-cama', tag: 'Quarto · Enxoval', titulo: 'Jogo de cama aconchegante', frase: 'Lençóis macios e fronhas fresquinhas para deixar o quarto com cara de abraço e domingo sem despertador.', valor: 'R$ 210', numericValue: 210, imagem: 'assets/presentes/jogo-cama.jpg', alt: 'Cama arrumada com lençóis brancos e almofada aconchegante' },
+  { id: 'jogo-toalhas', tag: 'Banho · Conforto', titulo: 'Jogo de toalhas fofinhas', frase: 'Toalhas branquinhas e macias para começar e terminar todos os nossos dias com aquele cuidado de casa nova.', valor: 'R$ 130', numericValue: 130, imagem: 'assets/presentes/jogo-toalhas.jpg', alt: 'Toalhas de banho brancas dobradas em cesto de palha' }
 ];
+let activeGift = { id: 'custom', titulo: 'Presente livre com carinho', numericValue: 100 };
 function createArrowIcon() {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
@@ -94,6 +95,36 @@ function renderGifts(items) {
     grid.appendChild(card);
   });
 }
+function switchGiftTab(tabName) {
+  const isPix = tabName === 'pix';
+  document.querySelectorAll('[data-gift-tab]').forEach(btn => {
+    const selected = btn.dataset.giftTab === tabName;
+    btn.classList.toggle('active', selected);
+    btn.setAttribute('aria-selected', String(selected));
+  });
+  $('#gift-pix-pane').hidden = !isPix;
+  $('#gift-card-pane').hidden = isPix;
+}
+function updateInstallmentOptions(amount) {
+  const select = $('#gift-installments');
+  if (!select) return;
+  const safeAmount = Number.isFinite(amount) && amount >= 10 ? amount : 100;
+  const maxInstallments = Math.min(6, Math.max(1, Math.floor(safeAmount / 10)));
+  select.replaceChildren();
+  for (let n = 1; n <= maxInstallments; n += 1) {
+    const opt = document.createElement('option');
+    opt.value = String(n);
+    const parcelValue = (safeAmount / n).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    opt.textContent = n === 1 ? `1x de ${parcelValue} (à vista)` : `${n}x de ${parcelValue}`;
+    select.appendChild(opt);
+  }
+}
+function resetGiftCardFormState() {
+  $('#gift-card-form').hidden = false;
+  $('#gift-card-ready').hidden = true;
+  $('#gift-card-status').textContent = '';
+  $('#gift-card-status').className = 'form-status';
+}
 function openGiftDialog(gift = null) {
   const eyebrow = $('#gift-dialog-eyebrow');
   const title = $('#gift-dialog-title');
@@ -104,8 +135,18 @@ function openGiftDialog(gift = null) {
   const pixBox = $('#pix-box');
   const pixText = $('#pix-key-text');
   const copyBtn = $('#copy-pix');
+  const customAmountWrap = $('#gift-custom-amount-wrap');
+  const customAmountInput = $('#gift-custom-amount');
   $('#gift-status').textContent = '';
+  resetGiftCardFormState();
+  switchGiftTab('pix');
   if (gift) {
+    const parsedValor = Number(String(gift.valor || '').replace(/[^\d,]/g, '').replace(',', '.'));
+    activeGift = {
+      id: gift.id || 'custom',
+      titulo: gift.titulo,
+      numericValue: gift.numericValue || (Number.isFinite(parsedValor) && parsedValor >= 10 ? parsedValor : 100)
+    };
     eyebrow.textContent = gift.tag || 'Presente escolhido';
     title.textContent = gift.titulo;
     const imgUrl = sanitizeImageUrl(gift.imagem || gift.foto);
@@ -124,18 +165,21 @@ function openGiftDialog(gift = null) {
     } else {
       value.hidden = true;
     }
-    description.textContent = pixKey
-      ? `${gift.frase} Para enviar esse presente via PIX, é só copiar nossa chave abaixo:`
-      : `${gift.frase} Nossa chave PIX aparecerá aqui em breve. ♡`;
+    customAmountWrap.hidden = activeGift.id !== 'custom';
+    customAmountInput.value = String(activeGift.numericValue);
+    updateInstallmentOptions(activeGift.numericValue);
+    description.textContent = `${gift.frase} Escolha pagar pelo PIX (sem taxa) ou no Cartão de Crédito:`;
   } else {
+    activeGift = { id: 'custom', titulo: 'Presente livre com carinho', numericValue: 100 };
     dialogImg.hidden = true;
     dialogIcon.hidden = false;
     eyebrow.textContent = 'Um novo capítulo';
     title.textContent = 'O melhor presente é ter você por perto.';
     value.hidden = true;
-    description.textContent = pixKey
-      ? 'Qualquer gesto vindo do coração ajuda a montar o nosso cantinho. Use a chave PIX abaixo para enviar o seu presente:'
-      : 'Estamos preparando nossa chave PIX com carinho. Em breve, você poderá enviar seu presente por aqui. ♡';
+    customAmountWrap.hidden = false;
+    customAmountInput.value = '100';
+    updateInstallmentOptions(100);
+    description.textContent = 'Qualquer gesto vindo do coração ajuda a montar o nosso cantinho. Escolha como prefere enviar:';
   }
   if (pixKey) {
     pixText.textContent = pixKey;
@@ -169,6 +213,111 @@ $('#open-custom-gift')?.addEventListener('click', () => openGiftDialog(null));
 $('#copy-pix-inline')?.addEventListener('click', () => copyPixKey($('#pix-inline-status')));
 document.querySelectorAll('a[href="#presentes"]').forEach(link => link.addEventListener('click', highlightGiftsSection));
 $('#copy-pix').addEventListener('click', () => copyPixKey($('#gift-status')));
+document.querySelectorAll('[data-gift-tab]').forEach(btn => btn.addEventListener('click', () => switchGiftTab(btn.dataset.giftTab)));
+$('#gift-card-reset')?.addEventListener('click', resetGiftCardFormState);
+$('#gift-card-done')?.addEventListener('click', () => $('#gift-dialog').close());
+$('#gift-custom-amount')?.addEventListener('input', e => updateInstallmentOptions(Number(e.target.value)));
+$('#gift-payer-cpf')?.addEventListener('input', e => {
+  const digits = e.target.value.replace(/\D/g, '').slice(0, 14);
+  if (digits.length <= 11) {
+    e.target.value = digits
+      .replace(/^(\d{3})(\d)/, '$1.$2')
+      .replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3')
+      .replace(/\.(\d{3})(\d)/, '.$1-$2');
+  } else {
+    e.target.value = digits
+      .replace(/^(\d{2})(\d)/, '$1.$2')
+      .replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3')
+      .replace(/\.(\d{3})(\d)/, '.$1/$2')
+      .replace(/(\d{4})(\d)/, '$1-$2');
+  }
+});
+$('#gift-payer-phone')?.addEventListener('input', e => {
+  const digits = e.target.value.replace(/\D/g, '').slice(0, 11);
+  e.target.value = digits.length > 10
+    ? digits.replace(/^(\d{2})(\d{5})(\d{0,4})/, '($1) $2-$3').replace(/-$/, '')
+    : digits.replace(/^(\d{2})(\d{4})(\d{0,4})/, '($1) $2-$3').replace(/-$/, '');
+});
+$('#gift-payer-cep')?.addEventListener('input', e => {
+  const digits = e.target.value.replace(/\D/g, '').slice(0, 8);
+  e.target.value = digits.replace(/^(\d{5})(\d)/, '$1-$2');
+});
+$('#gift-card-number')?.addEventListener('input', e => {
+  const digits = e.target.value.replace(/\D/g, '').slice(0, 19);
+  e.target.value = digits.replace(/(\d{4})(?=\d)/g, '$1 ');
+});
+$('#gift-card-expiry')?.addEventListener('input', e => {
+  const digits = e.target.value.replace(/\D/g, '').slice(0, 4);
+  e.target.value = digits.replace(/^(\d{2})(\d)/, '$1/$2');
+});
+$('#gift-card-ccv')?.addEventListener('input', e => {
+  e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4);
+});
+$('#gift-card-form')?.addEventListener('submit', async e => {
+  e.preventDefault();
+  const cardForm = e.currentTarget;
+  const status = $('#gift-card-status');
+  const submitBtn = cardForm.querySelector('[type="submit"]');
+  const data = new FormData(cardForm);
+  const nome = String(data.get('nome') || '').trim();
+  const payload = {
+    giftId: activeGift.id,
+    giftTitle: activeGift.titulo,
+    valor: activeGift.id === 'custom' ? Number(data.get('valor') || activeGift.numericValue) : activeGift.numericValue,
+    nome,
+    cpfCnpj: String(data.get('cpfCnpj') || '').trim(),
+    phone: String(data.get('phone') || '').trim(),
+    email: String(data.get('email') || '').trim(),
+    postalCode: String(data.get('postalCode') || '').trim(),
+    addressNumber: String(data.get('addressNumber') || '').trim(),
+    cardHolder: String(data.get('cardHolder') || '').trim(),
+    cardNumber: String(data.get('cardNumber') || '').trim(),
+    cardExpiry: String(data.get('cardExpiry') || '').trim(),
+    cardCcv: String(data.get('cardCcv') || '').trim(),
+    installmentCount: Number(data.get('installmentCount') || 1),
+    recado: String(data.get('recado') || '').trim()
+  };
+  submitBtn.disabled = true;
+  status.className = 'form-status';
+  status.textContent = 'Processando seu presente no cartão…';
+  try {
+    const res = await fetch('/api/presentes/cobrar', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: AbortSignal.timeout(22000),
+      body: JSON.stringify(payload)
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json.ok) {
+      throw new Error(json.error || 'Não foi possível processar o cartão agora.');
+    }
+    cardForm.reset();
+    const formattedTotal = Number(json.value || payload.valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    const parcelaTxt = json.installmentCount > 1 ? ` em ${json.installmentCount}x` : '';
+    $('#gift-ready-title').textContent = json.status === 'PENDING'
+      ? 'Presente em processamento ♡'
+      : 'Presente confirmado! ♡';
+    $('#gift-ready-copy').textContent = `Muito obrigado, ${nome}! Recebemos "${json.giftTitle}" (${formattedTotal}${parcelaTxt}) com muita alegria. Que Deus abençoe você!`;
+    cardForm.hidden = true;
+    $('#gift-card-ready').hidden = false;
+  } catch (err) {
+    status.textContent = err.message || 'Não foi possível processar o cartão agora. Confira os dados ou tente pelo PIX.';
+  } finally {
+    submitBtn.disabled = false;
+  }
+});
+async function checkPaymentApiHealth() {
+  try {
+    const res = await fetch('/api/health', { signal: AbortSignal.timeout(4000) });
+    if (!res.ok) return;
+    const info = await res.json();
+    const envBadge = $('#gift-card-env');
+    if (envBadge && info.env === 'sandbox') {
+      envBadge.hidden = false;
+    }
+  } catch {}
+}
+checkPaymentApiHealth();
 const form = $('#rsvp-form');
 function updateCompanions() {
   const attending = form.elements.vai.value === 'sim', count = form.elements.acomp;
